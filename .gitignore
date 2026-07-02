@@ -1,0 +1,7 @@
+.env
+.venv/
+data/
+__pychache__/
+*.pyc
+test_client.py
+tft_ingest.egg-info

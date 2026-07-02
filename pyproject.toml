@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "tft-ingest"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "duckdb>=0.10",
+    "python-dotenv>=1.0",
+    "structlog>=24.0",
+    "tenacity>=8.3",
+    "dotenv",
+]
