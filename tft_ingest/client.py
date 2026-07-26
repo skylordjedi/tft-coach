@@ -10,7 +10,7 @@ class RiotClient:
         response = httpx.get(url, headers=headers)
         return response.json()
 
-    def get_match_ids(self, puuid: str, count: int = 20, queue: int = 1100):
+    def get_match_ids(self, puuid: str, count: int = 20, queue: int = 1090):
         url = f"https://{self.config['REGION']}.api.riotgames.com/tft/match/v1/matches/by-puuid/{puuid}/ids"
         headers = {"X-Riot-Token": self.config['RIOT_API_KEY']}
         params = {"count": count, "queue": queue}
