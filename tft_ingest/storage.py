@@ -16,12 +16,13 @@ class Storage:
         """)
         self.conn.execute("""
             CREATE TABLE IF NOT EXISTS raw_matches (
-                            match_id VARCHAR PRIMARY KEY,
-                            patch VARCHAR,
-                            game_datetime TIMESTAMPTZ,
-                            game_length DOUBLE,
-                            queue_id INTEGER,
-                            raw_json JSON
+                match_id VARCHAR PRIMARY KEY,
+                patch VARCHAR,
+                set_number INTEGER,
+                game_datetime TIMESTAMPTZ,
+                game_length DOUBLE,
+                queue_id INTEGER,
+                raw_json JSON
             )
         """)
         self.conn.execute("""
@@ -81,6 +82,27 @@ class Storage:
                             ingested_at TIMESTAMPTZ
             )
         """)
+        self.conn.execute("""
+            CREATE TABLE IF NOT EXISTS patch_trait_stats (
+                            trait_name VARCHAR,
+                            patch VARCHAR,
+                            tier_current INTEGER,
+                            avg_placement DOUBLE,
+                            win_rate DOUBLE,
+                            sample_size INTEGER,
+                            PRIMARY KEY (patch, trait_name, tier_current)
+            )
+        """)
+        self.conn.execute("""
+            CREATE TABLE IF NOT EXISTS patch_unit_stats (
+                            patch VARCHAR,
+                            character_id VARCHAR,
+                            avg_placement DOUBLE,
+                            win_rate DOUBLE,
+                            sample_size INTEGER,
+                            PRIMARY KEY (patch, character_id)
+            )
+        """)
 
     def is_seen(self, match_id):
         is_seen = self.conn.execute(
@@ -91,14 +113,15 @@ class Storage:
     def insert_match(self, match_data):
 
         match_id = match_data['metadata']['match_id']
-        patch = match_data['info']['game_version']
+        set_number = match_data['info']['tft_set_number']
+        patch = match_data['info']['game_version'].split('<Releases/')[-1].rstrip('>')
         game_datetime = datetime.fromtimestamp(match_data['info']['game_datetime'] / 1000, tz=timezone.utc)
         game_length = match_data['info']['game_length']
         queue_id = match_data['info']['queue_id']
         raw_json = json.dumps(match_data)
         self.conn.execute(
-            "INSERT INTO raw_matches (match_id, patch, game_datetime, game_length, queue_id, raw_json) VALUES (?, ?, ?, ?, ?, ?)",
-            [match_id, patch, game_datetime, game_length, queue_id, raw_json]
+            "INSERT INTO raw_matches (match_id, set_number, patch, game_datetime, game_length, queue_id, raw_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [match_id, set_number, patch, game_datetime, game_length, queue_id, raw_json]
         )
 
         ingested_at = datetime.now(timezone.utc)
@@ -159,3 +182,45 @@ class Storage:
                 [match_id, datetime.now(timezone.utc)]
             )
             print(f"transformed: {match_id}")
+
+    def compute_patch_stats(self):
+        self.conn.execute("DELETE FROM patch_trait_stats")
+        self.conn.execute("DELETE FROM patch_unit_stats")
+
+        # compute trait stats
+        self.conn.execute("""
+            INSERT INTO patch_trait_stats (patch, trait_name, tier_current, avg_placement, win_rate, sample_size)
+            SELECT
+                r.patch,
+                pt.trait_name,
+                pt.tier_current,
+                AVG(p.placement)        AS avg_placement,
+                AVG(p.win::INTEGER)     AS win_rate,
+                COUNT(*)                AS sample_size
+            FROM participants_traits pt
+            JOIN participants p
+                ON pt.match_id = p.match_id AND pt.puuid = p.puuid
+            JOIN raw_matches r
+                ON pt.match_id = r.match_id
+            WHERE pt.tier_current > 0
+            GROUP BY r.patch, pt.trait_name, pt.tier_current
+        """)
+
+        # compute unit stats
+        self.conn.execute("""
+            INSERT INTO patch_unit_stats (patch, character_id, avg_placement, win_rate, sample_size)
+            SELECT
+                r.patch,
+                pu.character_id,
+                AVG(p.placement)        AS avg_placement,
+                AVG(p.win::INTEGER)     AS win_rate,
+                COUNT(*)                AS sample_size
+            FROM participants_units pu
+            JOIN participants p
+                ON pu.match_id = p.match_id AND pu.puuid = p.puuid
+            JOIN raw_matches r
+                ON pu.match_id = r.match_id
+            GROUP BY r.patch, pu.character_id
+        """)
+
+        print("patch stats computed")

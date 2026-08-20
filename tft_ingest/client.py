@@ -28,3 +28,21 @@ class RiotClient:
         headers = {"X-Riot-Token": self.config['RIOT_API_KEY']}
         response = httpx.get(url, headers=headers)
         return response.json()
+
+    def get_challenger_players(self):
+        url =f"https://{self.config['PLATFORM']}.api.riotgames.com/tft/league/v1/challenger"
+        headers = {"X-Riot-Token": self.config['RIOT_API_KEY']}
+        response = httpx.get(url, headers=headers)
+        return response.json()
+    
+    def get_grandmaster_players(self):
+        url =f"https://{self.config['PLATFORM']}.api.riotgames.com/tft/league/v1/grandmaster"
+        headers = {"X-Riot-Token": self.config['RIOT_API_KEY']}
+        response = httpx.get(url, headers=headers)
+        return response.json()
+
+    def get_summoner_by_id(self, summonerId):
+        url = f"https://{self.config['PLATFORM']}.api.riotgames.com/tft/summoner/v1/summoners/{summonerId}"
+        headers = {"X-Riot-Token": self.config['RIOT_API_KEY']}
+        response = httpx.get(url, headers=headers)
+        return response.json()

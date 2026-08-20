@@ -9,7 +9,8 @@ def load_config():
         "RIOT_API_KEY": os.getenv("RIOT_API_KEY"),
         "REGION": os.getenv("REGION"),
         "PLATFORM": os.getenv("PLATFORM"),
-        "DB_PATH": os.getenv('DB_PATH')
+        "DB_PATH": os.getenv('DB_PATH'),
+        "ANTHROPIC_API_KEY": os.getenv("ANTHROPIC_API_KEY"),
     }
 
     if not config["RIOT_API_KEY"]:
@@ -20,5 +21,7 @@ def load_config():
         raise ValueError("PLATFORM is not set — check your .env file")
     if not config["DB_PATH"]:
         raise ValueError("DB_PATH is not set — check your .env file")
+    if not config['ANTHROPIC_API_KEY']:
+        raise ValueError("ANTHROPIC_API_KEY is not set — check your .env file")
     
     return config
